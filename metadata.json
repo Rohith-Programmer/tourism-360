@@ -1,0 +1,8 @@
+{
+  "name": "Remix Tourism 360",
+  "description": "An AI-Powered Personalized Trip Planning and Local Business \u0026 Community Empowerment Platform for exploring India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

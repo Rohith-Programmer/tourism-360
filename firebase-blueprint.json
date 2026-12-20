@@ -1,0 +1,381 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered Tourism 360 user profile with private contact details.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "mobileNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "mobileNumber", "createdAt", "updatedAt"]
+    },
+    "PlannerPreferences": {
+      "title": "PlannerPreferences",
+      "description": "User selected destination IDs and preferred language for trip planning.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "selectedDestinationIds": {
+          "type": "array",
+          "description": "Bounded list of up to 30 selected destination identifiers."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "te", "hi", "ta", "kn", "ml", "bn", "mr"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "selectedDestinationIds", "updatedAt"]
+    },
+    "TripPlan": {
+      "title": "TripPlan",
+      "description": "Private saved trip plan with budget breakdown, transport mode, selected destinations, language, alerts, hotel suggestions, and day-wise itinerary.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "startingPoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "endingPoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "days": {
+          "type": "integer"
+        },
+        "travellers": {
+          "type": "integer"
+        },
+        "startDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "transportationPreference": {
+          "type": "string",
+          "enum": [
+            "Public Bus",
+            "Government Bus",
+            "Train",
+            "Local Transport",
+            "Bike Rental",
+            "Car Rental"
+          ]
+        },
+        "travelPreferences": {
+          "type": "array",
+          "description": "Bounded list of up to 15 selected travel preference tags."
+        },
+        "selectedLanguage": {
+          "type": "string",
+          "enum": ["en", "te", "hi", "ta", "kn", "ml", "bn", "mr"]
+        },
+        "selectedDestinationIds": {
+          "type": "array"
+        },
+        "savedExperiences": {
+          "type": "array",
+          "description": "Bounded list of up to 30 saved destination, hidden culture, and community experience summaries attached to the trip."
+        },
+        "budgetPerPerson": {
+          "type": "number"
+        },
+        "totalBudget": {
+          "type": "number"
+        },
+        "realisticMinimumEstimate": {
+          "type": "number"
+        },
+        "budgetBreakdown": {
+          "type": "object",
+          "properties": {
+            "transportation": { "type": "number" },
+            "food": { "type": "number" },
+            "accommodation": { "type": "number" },
+            "localTravel": { "type": "number" },
+            "other": { "type": "number" }
+          },
+          "required": ["transportation", "food", "accommodation", "localTravel", "other"]
+        },
+        "itinerary": {
+          "type": "array"
+        },
+        "aiNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "weatherAndSafetyAlerts": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "recommendedHotels": {
+          "type": "array",
+          "description": "Bounded list of up to 6 recommended hotel suggestions."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["planned", "active", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "startingPoint",
+        "endingPoint",
+        "days",
+        "travellers",
+        "startDate",
+        "transportationPreference",
+        "selectedDestinationIds",
+        "budgetPerPerson",
+        "totalBudget",
+        "realisticMinimumEstimate",
+        "budgetBreakdown",
+        "itinerary",
+        "aiNotes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "Trusted emergency contact stored privately per authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 24
+        },
+        "relationship": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "isPrimary": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "name", "phone", "relationship", "isPrimary", "createdAt", "updatedAt"]
+    },
+    "SafetyPreferences": {
+      "title": "SafetyPreferences",
+      "description": "Per-user safety settings without storing background GPS history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "preferredDestination": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "shareMessageTemplate": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "locationConsentAcknowledged": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "locationConsentAcknowledged", "updatedAt"]
+    },
+    "LocationShareSession": {
+      "title": "LocationShareSession",
+      "description": "Explicit user-initiated emergency location-sharing request (single snapshot, no background tracking).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "stopped"]
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "accuracyMeters": {
+          "type": "number"
+        },
+        "manualLocationText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "mapsUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sharedWithContactIds": {
+          "type": "array",
+          "description": "Bounded list of up to 15 emergency contact IDs selected by the user."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "stoppedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "status", "sharedWithContactIds", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile owned strictly by the authenticated user."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/PlannerPreferences" },
+      "description": "User trip-planning preferences including selected destination IDs."
+    },
+    "/users/{userId}/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripPlan" },
+      "description": "Private saved trip plans, itineraries, and budgets owned by the user."
+    },
+    "/users/{userId}/emergencyContacts/{contactId}": {
+      "schema": { "$ref": "#/entities/EmergencyContact" },
+      "description": "Private trusted emergency contacts strictly accessible only by the owning user."
+    },
+    "/users/{userId}/safetyPreferences/{prefId}": {
+      "schema": { "$ref": "#/entities/SafetyPreferences" },
+      "description": "Private user safety preferences strictly accessible only by the owning user."
+    },
+    "/users/{userId}/safetyShares/{shareId}": {
+      "schema": { "$ref": "#/entities/LocationShareSession" },
+      "description": "Explicit user-initiated emergency location-sharing requests strictly accessible only by the owning user."
+    }
+  }
+}

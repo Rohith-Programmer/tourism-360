@@ -1,0 +1,324 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Reusable Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'mobileNumber', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'mobileNumber', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.mobileNumber is string && data.mobileNumber.size() <= 24
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: PlannerPreferences
+    function isValidPlannerPreferences(data) {
+      return data.keys().hasAll(['userId', 'selectedDestinationIds', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'selectedDestinationIds', 'preferredLanguage', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.selectedDestinationIds is list
+        && data.selectedDestinationIds.size() <= 30
+        && (data.selectedDestinationIds.size() == 0 || data.selectedDestinationIds[0] is string)
+        && (!('preferredLanguage' in data) || data.preferredLanguage in ['en', 'te', 'hi', 'ta', 'kn', 'ml', 'bn', 'mr'])
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: TripPlan
+    function isValidBudgetBreakdown(b) {
+      return b is map
+        && b.keys().hasAll(['transportation', 'food', 'accommodation', 'localTravel', 'other'])
+        && b.keys().hasOnly(['transportation', 'food', 'accommodation', 'localTravel', 'other'])
+        && (b.transportation is int || b.transportation is float) && b.transportation >= 0
+        && (b.food is int || b.food is float) && b.food >= 0
+        && (b.accommodation is int || b.accommodation is float) && b.accommodation >= 0
+        && (b.localTravel is int || b.localTravel is float) && b.localTravel >= 0
+        && (b.other is int || b.other is float) && b.other >= 0;
+    }
+
+    function isValidTripPlan(data, tripId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'title', 'startingPoint', 'endingPoint', 'days', 'travellers',
+          'startDate', 'transportationPreference', 'selectedDestinationIds',
+          'budgetPerPerson', 'totalBudget', 'realisticMinimumEstimate',
+          'budgetBreakdown', 'itinerary', 'aiNotes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'coverImage', 'startingPoint', 'endingPoint', 'days', 'travellers',
+          'startDate', 'endDate', 'transportationPreference', 'travelPreferences', 'selectedLanguage',
+          'selectedDestinationIds', 'savedExperiences', 'budgetPerPerson', 'totalBudget', 'realisticMinimumEstimate',
+          'budgetBreakdown', 'itinerary', 'aiNotes', 'weatherAndSafetyAlerts', 'recommendedHotels',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == tripId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 500))
+        && data.startingPoint is string && data.startingPoint.size() >= 1 && data.startingPoint.size() <= 160
+        && data.endingPoint is string && data.endingPoint.size() >= 1 && data.endingPoint.size() <= 160
+        && data.days is int && data.days >= 1 && data.days <= 60
+        && data.travellers is int && data.travellers >= 1 && data.travellers <= 100
+        && data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 32
+        && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 32))
+        && data.transportationPreference in [
+          'Public Bus', 'Government Bus', 'Train', 'Local Transport', 'Bike Rental', 'Car Rental'
+        ]
+        && (!('travelPreferences' in data) || (
+          data.travelPreferences is list
+          && data.travelPreferences.size() <= 15
+          && (data.travelPreferences.size() == 0 || data.travelPreferences[0] is string)
+        ))
+        && (!('selectedLanguage' in data) || data.selectedLanguage in ['en', 'te', 'hi', 'ta', 'kn', 'ml', 'bn', 'mr'])
+        && data.selectedDestinationIds is list && data.selectedDestinationIds.size() <= 30
+        && (data.selectedDestinationIds.size() == 0 || data.selectedDestinationIds[0] is string)
+        && (!('savedExperiences' in data) || (
+          data.savedExperiences is list
+          && data.savedExperiences.size() <= 30
+          && (data.savedExperiences.size() == 0 || data.savedExperiences[0] is map)
+        ))
+        && (data.budgetPerPerson is int || data.budgetPerPerson is float) && data.budgetPerPerson >= 0
+        && (data.totalBudget is int || data.totalBudget is float) && data.totalBudget >= 0
+        && (data.realisticMinimumEstimate is int || data.realisticMinimumEstimate is float) && data.realisticMinimumEstimate >= 0
+        && isValidBudgetBreakdown(data.budgetBreakdown)
+        && data.itinerary is list && data.itinerary.size() <= 60
+        && (data.itinerary.size() == 0 || data.itinerary[0] is map)
+        && data.aiNotes is string && data.aiNotes.size() <= 4000
+        && (!('weatherAndSafetyAlerts' in data) || (data.weatherAndSafetyAlerts is string && data.weatherAndSafetyAlerts.size() <= 2000))
+        && (!('recommendedHotels' in data) || (
+          data.recommendedHotels is list
+          && data.recommendedHotels.size() <= 6
+          && (data.recommendedHotels.size() == 0 || data.recommendedHotels[0] is map)
+        ))
+        && data.status in ['planned', 'active', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users Collection (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobileNumber', 'updatedAt']);
+      allow delete: if false;
+
+      // Planner Preferences subcollection
+      match /preferences/{prefId} {
+        allow get: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(prefId)
+          && isOwner(userId)
+          && isValidPlannerPreferences(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(prefId)
+          && isOwner(userId)
+          && isValidPlannerPreferences(incoming())
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['selectedDestinationIds', 'preferredLanguage', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+      }
+
+      // Saved Trips subcollection
+      match /trips/{tripId} {
+        allow get: if isValidId(userId) && isValidId(tripId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(tripId)
+          && isOwner(userId)
+          && isValidTripPlan(incoming(), tripId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(tripId)
+          && isOwner(userId)
+          && existing().status != 'completed'
+          && isValidTripPlan(incoming(), tripId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'coverImage', 'startingPoint', 'endingPoint', 'days', 'travellers', 'startDate',
+              'endDate', 'transportationPreference', 'travelPreferences', 'selectedLanguage',
+              'selectedDestinationIds', 'savedExperiences', 'budgetPerPerson', 'totalBudget', 'realisticMinimumEstimate',
+              'budgetBreakdown', 'itinerary', 'aiNotes', 'weatherAndSafetyAlerts', 'recommendedHotels',
+              'updatedAt'
+            ]))
+            ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+        allow delete: if isValidId(userId) && isValidId(tripId) && isOwner(userId);
+      }
+
+      // Validation Blueprint: EmergencyContact
+      function isValidEmergencyContact(data, contactId) {
+        return data.keys().hasAll(['id', 'userId', 'name', 'phone', 'relationship', 'isPrimary', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['id', 'userId', 'name', 'phone', 'relationship', 'isPrimary', 'notes', 'createdAt', 'updatedAt'])
+          && isValidId(data.id)
+          && data.id == contactId
+          && isValidId(data.userId)
+          && data.userId == request.auth.uid
+          && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+          && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 24
+          && data.phone.matches('^\\+?[0-9\\s\\-()]{5,24}$')
+          && data.relationship is string && data.relationship.size() >= 1 && data.relationship.size() <= 60
+          && data.isPrimary is bool
+          && (!('notes' in data) || (data.notes is string && data.notes.size() <= 200))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      // Validation Blueprint: SafetyPreferences
+      function isValidSafetyPreferences(data) {
+        return data.keys().hasAll(['userId', 'locationConsentAcknowledged', 'updatedAt'])
+          && data.keys().hasOnly(['userId', 'preferredDestination', 'shareMessageTemplate', 'locationConsentAcknowledged', 'updatedAt'])
+          && isValidId(data.userId)
+          && data.userId == request.auth.uid
+          && (!('preferredDestination' in data) || (data.preferredDestination is string && data.preferredDestination.size() <= 120))
+          && (!('shareMessageTemplate' in data) || (data.shareMessageTemplate is string && data.shareMessageTemplate.size() <= 300))
+          && data.locationConsentAcknowledged is bool
+          && data.updatedAt is timestamp;
+      }
+
+      // Validation Blueprint: LocationShareSession
+      function isValidLocationShareSession(data, shareId) {
+        return data.keys().hasAll(['id', 'userId', 'status', 'sharedWithContactIds', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly([
+            'id', 'userId', 'status', 'latitude', 'longitude', 'accuracyMeters',
+            'manualLocationText', 'mapsUrl', 'sharedWithContactIds', 'note',
+            'createdAt', 'updatedAt', 'stoppedAt'
+          ])
+          && isValidId(data.id)
+          && data.id == shareId
+          && isValidId(data.userId)
+          && data.userId == request.auth.uid
+          && data.status in ['active', 'stopped']
+          && (!('latitude' in data) || ((data.latitude is int || data.latitude is float) && data.latitude >= -90 && data.latitude <= 90))
+          && (!('longitude' in data) || ((data.longitude is int || data.longitude is float) && data.longitude >= -180 && data.longitude <= 180))
+          && (!('accuracyMeters' in data) || ((data.accuracyMeters is int || data.accuracyMeters is float) && data.accuracyMeters >= 0 && data.accuracyMeters <= 100000))
+          && (!('manualLocationText' in data) || (data.manualLocationText is string && data.manualLocationText.size() <= 240))
+          && (!('mapsUrl' in data) || (data.mapsUrl is string && data.mapsUrl.size() <= 500 && data.mapsUrl.matches('^https://www\\.google\\.com/maps/.*$')))
+          && data.sharedWithContactIds is list
+          && data.sharedWithContactIds.size() <= 15
+          && (data.sharedWithContactIds.size() == 0 || data.sharedWithContactIds[0] is string)
+          && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp
+          && (!('stoppedAt' in data) || data.stoppedAt is timestamp);
+      }
+
+      // Emergency Contacts subcollection (PII strictly isolated to owner)
+      match /emergencyContacts/{contactId} {
+        allow get: if isValidId(userId) && isValidId(contactId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(contactId)
+          && isOwner(userId)
+          && isValidEmergencyContact(incoming(), contactId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(contactId)
+          && isOwner(userId)
+          && isValidEmergencyContact(incoming(), contactId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'relationship', 'isPrimary', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(contactId) && isOwner(userId);
+      }
+
+      // Safety Preferences subcollection (strictly isolated to owner)
+      match /safetyPreferences/{prefId} {
+        allow get: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(prefId)
+          && isOwner(userId)
+          && isValidSafetyPreferences(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(prefId)
+          && isOwner(userId)
+          && isValidSafetyPreferences(incoming())
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['preferredDestination', 'shareMessageTemplate', 'locationConsentAcknowledged', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+      }
+
+      // Explicit Location Share Sessions (single snapshot, no background history)
+      match /safetyShares/{shareId} {
+        allow get: if isValidId(userId) && isValidId(shareId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(shareId)
+          && isOwner(userId)
+          && isValidLocationShareSession(incoming(), shareId)
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(shareId)
+          && isOwner(userId)
+          && existing().status == 'active'
+          && isValidLocationShareSession(incoming(), shareId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().status == 'stopped'
+              && incoming().stoppedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stoppedAt', 'updatedAt']))
+            ||
+            (incoming().status == 'active'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'latitude', 'longitude', 'accuracyMeters', 'manualLocationText',
+                'mapsUrl', 'sharedWithContactIds', 'note', 'updatedAt'
+              ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(shareId) && isOwner(userId);
+      }
+    }
+  }
+}
